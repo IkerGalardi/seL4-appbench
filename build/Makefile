@@ -1,11 +1,12 @@
 CONFIG_NUM_CORES=1
 CONFIG_USE_TAP_NETWORK=true
 
-MICROKIT_PATH=../vendor/microkit-sdk
+MICROKIT_SDK=../vendor/microkit-sdk
 MICROKIT_BOARD=qemu_virt_aarch64_el1
 MICROKIT_CONFIG=debug
-MICROKIT_BOARD_DIR=$(MICROKIT_PATH)/board/$(MICROKIT_BOARD)/$(MICROKIT_CONFIG)
-MICROKIT_TOOL=$(MICROKIT_PATH)/bin/microkit
+MICROKIT_BOARD_DIR=$(MICROKIT_SDK)/board/$(MICROKIT_BOARD)/$(MICROKIT_CONFIG)
+MICROKIT_TOOL=$(MICROKIT_SDK)/bin/microkit
+TOOLCHAIN=gcc
 TOOLCHAIN_CPU=cortex-a53
 TOOLCHAIN_PREFIX=aarch64-linux-gnu
 ARCH=aarch64
@@ -28,7 +29,7 @@ CFLAGS=-nostdlib -ffreestanding -g -Wall -Wextra -mstrict-align \
        -I$(MICROKIT_BOARD_DIR)/include -DBOARD_$(MICROKIT_BOARD) \
        $(SDDF_INCLUDE) -Ivendor/sddf/network/ipstacks/lwip/src/include\
        -Wno-unused-function -Wno-unused-parameter -Ibuild/lwip/include \
-       -Wno-sign-compare -Wno-implicit-function-declaration -O2
+       -Wno-sign-compare -Wno-implicit-function-declaration -O2 -std=gnu17
 LDFLAGS=-L$(MICROKIT_BOARD_DIR)/lib -L.
 
 LIBS=--start-group -lmicrokit -Tmicrokit.ld -lsddf_util_debug --end-group
@@ -42,6 +43,8 @@ SDDF_BIN=serial_driver.elf \
          network_virt_rx.elf \
          network_virt_tx.elf \
          timer_driver.elf
+
+SUPPORTED_BOARDS=qemu_virt_aarch64_el1
 
 MICROKIT_FLAGS =system.system
 MICROKIT_FLAGS+=--search-path ./build
