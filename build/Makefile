@@ -32,8 +32,8 @@ CFLAGS=-nostdlib -ffreestanding -g -Wall -Wextra -mstrict-align \
        -Wno-sign-compare -Wno-implicit-function-declaration -O2 -std=gnu17
 LDFLAGS=-L$(MICROKIT_BOARD_DIR)/lib -L.
 
-LIBS=--start-group -lmicrokit -Tmicrokit.ld -lsddf_util_debug --end-group
-LIBS_NODEBUG=-start-group -lmicrokit -Tmicrokit.ld -lsddf_util --end-group
+LIBS=-L. --start-group -lmicrokit -Tmicrokit.ld -lsddf_util_debug --end-group
+LIBS_NODEBUG=-L. -start-group -lmicrokit -Tmicrokit.ld -lsddf_util --end-group
 
 SDDF_BIN=serial_driver.elf \
          serial_virt_rx.elf \
@@ -50,6 +50,8 @@ MICROKIT_FLAGS =system.system
 MICROKIT_FLAGS+=--search-path ./build
 MICROKIT_FLAGS+=--board $(MICROKIT_BOARD)
 MICROKIT_FLAGS+=--config $(MICROKIT_CONFIG)
+
+include ../vendor/sddf/tools/make/board/common.mk
 
 include ../vendor/sddf/util/util.mk
 
