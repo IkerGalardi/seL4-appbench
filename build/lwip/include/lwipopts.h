@@ -211,9 +211,10 @@
 #define LWIP_DBG_MIN_LEVEL LWIP_DBG_LEVEL_WARNING // set this to 0 to see debug warnings
 
 #define MEMP_DEBUG LWIP_DBG_OFF
-#define IP_DEBUG LWIP_DBG_ON
-#define TCP_OUTPUT_DEBUG LWIP_DBG_ON
-#define TCP_INPUT_DEBUG LWIP_DBG_ON
+#define IP_DEBUG LWIP_DBG_OFF
+#define TCP_OUTPUT_DEBUG LWIP_DBG_OFF
+#define TCP_INPUT_DEBUG LWIP_DBG_OFF
+#define DHCP_DEBUG LWIP_DBG_OFF
 
 /*
  * Streams can hang around in FIN_WAIT state for a
