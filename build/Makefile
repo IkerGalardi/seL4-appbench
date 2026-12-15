@@ -1,5 +1,5 @@
 CONFIG_NUM_CORES=1
-CONFIG_USE_TAP_NETWORK=true
+CONFIG_USE_TAP_NETWORK=false
 
 MICROKIT_SDK=../vendor/microkit-sdk
 MICROKIT_BOARD=qemu_virt_aarch64_el1
@@ -87,7 +87,7 @@ webserver.elf: $(WEBSERVER_OBJ) libsddf_util.a lib_sddf_lwip.a
 	$(LD) $(WEBSERVER_OBJ) -o webserver.elf $(LDFLAGS) -l_sddf_lwip $(LIBS_NODEBUG) $(LIBC_OBJ)
 
 webserver.img: $(SDDF_BIN) webserver.elf ../meta.py qemuvirt.dtb
-	python3 ../meta.py core_config/$(CONFIG_NUM_CORES).json webserver
+	# python3 ../meta.py core_config/$(CONFIG_NUM_CORES).json webserver
 	$(OBJCOPY) --update-section .device_resources=serial_driver_device_resources.data serial_driver.elf
 	$(OBJCOPY) --update-section .serial_driver_config=serial_driver_config.data serial_driver.elf
 	$(OBJCOPY) --update-section .serial_virt_tx_config=serial_virt_tx.data serial_virt_tx.elf

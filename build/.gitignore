@@ -6,7 +6,6 @@
 *.dtb
 .*_cflags-*
 *.dts
-*.system
 
 echoserver
 network
