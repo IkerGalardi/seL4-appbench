@@ -35,7 +35,7 @@ LDFLAGS=-L$(MICROKIT_BOARD_DIR)/lib -L.
 LIBS=-L. --start-group -lmicrokit -Tmicrokit.ld -lsddf_util_debug --end-group
 LIBS_NODEBUG=-L. -start-group -lmicrokit -Tmicrokit.ld -lsddf_util --end-group
 
-SDDF_BIN=serial_driver.elf \
+SDDF_DRV=serial_driver.elf \
          serial_virt_rx.elf \
          serial_virt_tx.elf \
          eth_driver_virtio.elf \
@@ -83,28 +83,79 @@ webserver/%.o: ../webserver/%.c
 webserver/%.o: ../vendor/sddf/network/ipstacks/lwip/src/apps/http/%.c
 	$(CC) -c $(CFLAGS) $< -o $@
 
-webserver.elf: $(WEBSERVER_OBJ) libsddf_util.a lib_sddf_lwip.a
-	$(LD) $(WEBSERVER_OBJ) -o webserver.elf $(LDFLAGS) -l_sddf_lwip $(LIBS_NODEBUG) $(LIBC_OBJ)
+webserver_empty.elf: $(WEBSERVER_OBJ) libsddf_util.a lib_sddf_lwip.a
+	$(LD) $(WEBSERVER_OBJ) -o webserver_empty.elf $(LDFLAGS) -l_sddf_lwip $(LIBS_NODEBUG) $(LIBC_OBJ)
 
-webserver.img: $(SDDF_BIN) webserver.elf ../meta.py qemuvirt.dtb
-	# python3 ../meta.py core_config/$(CONFIG_NUM_CORES).json webserver
-	$(OBJCOPY) --update-section .device_resources=serial_driver_device_resources.data serial_driver.elf
-	$(OBJCOPY) --update-section .serial_driver_config=serial_driver_config.data serial_driver.elf
-	$(OBJCOPY) --update-section .serial_virt_tx_config=serial_virt_tx.data serial_virt_tx.elf
-	$(OBJCOPY) --update-section .serial_virt_rx_config=serial_virt_rx.data serial_virt_rx.elf
-	$(OBJCOPY) --update-section .net_driver_config=net_driver.data eth_driver_virtio.elf
-	$(OBJCOPY) --update-section .device_resources=eth_driver_device_resources.data eth_driver_virtio.elf
-	$(OBJCOPY) --update-section .net_virt_tx_config=net_virt_tx.data network_virt_tx.elf
-	$(OBJCOPY) --update-section .net_virt_rx_config=net_virt_rx.data network_virt_rx.elf
-	$(OBJCOPY) --update-section .net_copy_config=net_copy_network_copy.data network_copy.elf
-	$(OBJCOPY) --update-section .device_resources=timer_driver_device_resources.data timer_driver.elf
-	$(OBJCOPY) --update-section .serial_client_config=serial_client_netserver.data webserver.elf
-	$(OBJCOPY) --update-section .timer_client_config=timer_client_netserver.data webserver.elf
-	$(OBJCOPY) --update-section .net_client_config=net_client_netserver.data webserver.elf
-	$(OBJCOPY) --update-section .lib_sddf_lwip_config=lib_sddf_lwip_config_netserver.data webserver.elf
+DATA_FILES= serial_driver_device_resources.data \
+            serial_driver_config.data \
+            serial_virt_tx.data \
+            serial_virt_rx.data \
+            net_driver.data \
+            eth_driver_device_resources.data \
+            net_virt_tx.data \
+            net_virt_rx.data \
+            net_copy_network_copy.data \
+            timer_driver_device_resources.data \
+            serial_client_netserver.data \
+            timer_client_netserver.data \
+            net_client_netserver.data \
+            lib_sddf_lwip_config_netserver.data \
+
+$(DATA_FILES) system.system: $(SDDF_DRV) webserver.elf ../meta.py qemuvirt.dtb
+	python3 ../meta.py core_config/$(CONFIG_NUM_CORES).json webserver
+
+SDDF_BINS=serial0.elf \
+	  serial0_virt_tx.elf \
+	  serial0_virt_rx.elf \
+	  eth0.elf \
+	  eth0_virt_tx.elf \
+	  eth0_virt_rx.elf \
+	  eth0_copy.elf \
+
+serial0.elf: serial_driver.elf serial_driver_device_resources.data serial_driver_config.data
+	cp $< $@
+	$(OBJCOPY) --update-section .device_resources=serial_driver_device_resources.data $@
+	$(OBJCOPY) --update-section .serial_driver_config=serial_driver_config.data $@
+
+serial0_virt_tx.elf: serial_virt_tx.elf serial_virt_tx.data
+	cp $< $@
+	$(OBJCOPY) --update-section .serial_virt_tx_config=serial_virt_tx.data $@
+
+serial0_virt_rx.elf: serial_virt_rx.elf serial_virt_rx.data
+	cp $< $@
+	$(OBJCOPY) --update-section .serial_virt_rx_config=serial_virt_rx.data $@
+
+eth0.elf: eth_driver_virtio.elf net_driver.data eth_driver_device_resources.data
+	cp $< $@
+	$(OBJCOPY) --update-section .net_driver_config=net_driver.data $@
+	$(OBJCOPY) --update-section .device_resources=eth_driver_device_resources.data $@
+
+eth0_virt_tx.elf: network_virt_tx.elf net_virt_tx.data
+	cp $< $@
+	$(OBJCOPY) --update-section .net_virt_tx_config=net_virt_tx.data $@
+
+eth0_virt_rx.elf: network_virt_rx.elf net_virt_rx.data
+	cp $< $@
+	$(OBJCOPY) --update-section .net_virt_tx_config=net_virt_rx.data $@
+
+eth0_copy.elf: network_copy.elf net_copy_network_copy.data
+	cp $< $@
+	$(OBJCOPY) --update-section .net_copy_config=net_copy_network_copy.data $@
+
+timer0.elf: timer_driver.elf
+	cp $< $@
+	$(OBJCOPY) --update-section .device_resources=timer_driver_device_resources.data $@
+
+webserver.elf: webserver_empty.elf
+	$(OBJCOPY) --update-section .serial_client_config=serial_client_netserver.data $@
+	$(OBJCOPY) --update-section .timer_client_config=timer_client_netserver.data $@
+	$(OBJCOPY) --update-section .net_client_config=net_client_netserver.data $@
+	$(OBJCOPY) --update-section .lib_sddf_lwip_config=lib_sddf_lwip_config_netserver.data $@
+
+webserver.img: $(SDDF_BIN) webserver.elf system.system
 	$(MICROKIT_TOOL) $(MICROKIT_FLAGS) -o webserver.img -r webserver.txt
 
-echoserver.img: ../meta.py qemuvirt.dtb $(SDDF_BIN) echoserver.elf qemuvirt.dtb
+echoserver.img: ../meta.py qemuvirt.dtb $(SDDF_DRV) echoserver.elf qemuvirt.dtb
 	python3 ../meta.py core_config/$(CONFIG_NUM_CORES).json echoserver
 	$(OBJCOPY) --update-section .device_resources=serial_driver_device_resources.data serial_driver.elf
 	$(OBJCOPY) --update-section .serial_driver_config=serial_driver_config.data serial_driver.elf
